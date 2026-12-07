@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tareas en Tiempo Real</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --success: #10b981;
+      --danger: #ef4444;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      padding: 40px 16px;
+      min-height: 100vh;
+    }
+
+    .container {
+      background: var(--card);
+      width: 100%;
+      max-width: 540px;
+      border-radius: 16px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.06);
+      padding: 28px;
+      height: fit-content;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 24px;
+    }
+
+    h1 {
+      font-size: 1.5rem;
+      font-weight: 700;
+    }
+
+    .badge {
+      font-size: 0.75rem;
+      background: #dcfce7;
+      color: #166534;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+
+    .input-group {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 24px;
+    }
+
+    input {
+  flex: 1;
+  min-width: 0; /* Evita que el input ensanche el contenedor flex */
+  padding: 12px 16px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font-size: 0.95rem;
+  outline: none;
+  text-overflow: ellipsis; /* Muestra "..." si el texto excede el ancho cuando pierde el foco */
+  transition: border-color 0.2s;
+}
+
+
+    input:focus {
+      border-color: var(--primary);
+    }
+
+    #btn-crear {
+      background: var(--primary);
+      color: white;
+      border: none;
+      padding: 0 20px;
+      border-radius: 10px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    #btn-crear:hover {
+      background: var(--primary-hover);
+    }
+
+    ul {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    
+
+    li:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
+    }
+    li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px; /* Separa el texto de los botones */
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: #fff;
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+
+.info {
+  flex: 1;
+  min-width: 0; /* Permite que el contenedor de texto se encoja */
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.tarea-texto {
+  font-size: 1rem;
+  font-weight: 500;
+  overflow-wrap: break-word; /* Rompe palabras largas sin espacios */
+  word-break: break-word;
+  transition: color 0.2s;
+}
+
+.acciones {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0; /* Impide que los botones se deformen o aplasten */
+}
+ 
+
+    .completada .tarea-texto {
+      text-decoration: line-through;
+      color: var(--muted);
+    }
+
+    .fecha {
+      font-size:small;
+      color: black;
+      font-family: 'Lucida Sans', 'Lucida Sans Regular', 'Lucida Grande', 'Lucida Sans Unicode', Geneva, Verdana, sans-serif;
+    }
+
+    
+
+    .acciones button {
+      border: none;
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      display: grid;
+      place-items: center;
+      transition: opacity 0.2s, transform 0.1s;
+    }
+
+    .acciones button:active {
+      transform: scale(0.95);
+    }
+
+    .toggle {
+      background: #dcfce7;
+      color: var(--success);
+    }
+
+    .borrar {
+      background: #fee2e2;
+      color: var(--danger);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Mis Tareas</h1>
+      <span class="badge">● En vivo</span>
+    </header>
+
+    <div class="input-group">
+      <input id="nuevo-nombre" placeholder="Escribe una nueva tarea..." />
+      <button id="btn-crear">Agregar</button>
+    </div>
+
+    <ul id="lista"></ul>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    const socket = io();
+    const lista = document.getElementById('lista');
+    const input = document.getElementById('nuevo-nombre');
+    const btnCrear = document.getElementById('btn-crear');
+
+    function crearTarea() {
+      if (!input.value.trim()) return;
+      socket.emit('item:create', { nombre: input.value });
+      input.value = '';
+    }
+
+    btnCrear.onclick = crearTarea;
+    input.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') crearTarea();
+    });
+
+    function renderItem(item) {
+      const li = document.createElement('li');
+      li.dataset.id = item.id;
+      if (item.completado) li.classList.add('completada');
+
+      const fechaFormateada = new Date(item.creado_en).toLocaleString('es-MX', {
+        dateStyle: 'short',
+        timeStyle: 'short'
+      });
+
+      li.innerHTML = `
+        <div class="info">
+          <span class="tarea-texto">${item.nombre}</span>
+          <span class="fecha">Creada: ${fechaFormateada}</span>
+        </div>
+        <div class="acciones">
+          <button class="toggle" title="Completar">✔</button>
+          <button class="borrar" title="Eliminar">🗑</button>
+        </div>
+      `;
+
+      li.querySelector('.toggle').onclick = () => {
+        socket.emit('item:update', {
+          id: item.id,
+          nombre: item.nombre,
+          completado: !li.classList.contains('completada')
+        });
+      };
+
+      li.querySelector('.borrar').onclick = () => {
+        socket.emit('item:delete', item.id);
+      };
+
+      lista.prepend(li);
+    }
+
+    socket.on('items:init', (items) => {
+      lista.innerHTML = '';
+      // Se invierte el orden para que prepend deje las más recientes arriba
+      [...items].reverse().forEach(renderItem);
+    });
+
+    socket.on('item:created', (item) => renderItem(item));
+
+    socket.on('item:updated', (item) => {
+      const el = lista.querySelector(`[data-id="${item.id}"]`);
+      if (el) {
+        el.querySelector('.tarea-texto').textContent = item.nombre;
+        el.classList.toggle('completada', Boolean(item.completado));
+      }
+    });
+
+    socket.on('item:deleted', (id) => {
+      const el = lista.querySelector(`[data-id="${id}"]`);
+      if (el) el.remove();
+    });
+  </script>
+</body>
+</html>
+
