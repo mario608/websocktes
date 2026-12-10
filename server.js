@@ -11,11 +11,13 @@ app.use(express.json());
 app.use(express.static('public'));
 
 const pool = mysql.createPool({
-  host: 'localhost',
-  user: 'root',
-  password: '',
-  database: 'app_realtime'
+  host: process.env.DB_HOST || 'localhost',
+  user: process.env.DB_USER || 'root',
+  password: process.env.DB_PASSWORD || '',
+  database: process.env.DB_NAME || 'app_realtime'
 });
+
+
 
 io.on('connection', async (socket) => {
   // Read: enviar lista inicial al conectarse
